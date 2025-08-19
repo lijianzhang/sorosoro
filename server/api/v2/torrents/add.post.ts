@@ -1,5 +1,5 @@
 import { procedure, z, zodFile } from "~~/server/utils/event";
-
+import { YiyiwuDownload } from "~~/server/download-manager/115";
 
 // urls	细绳	URL 以换行符分隔
 // torrents	生的	torrent文件的原始数据。torrents可以多次呈现。
@@ -35,7 +35,15 @@ export default procedure.input(z.object({
     autoTMM: z.boolean().optional(),
     sequentialDownload: z.string().optional(),
     firstLastPiecePrio: z.string().optional(),
-    torrents: zodFile().optional(),
+    torrents: zodFile().array().optional(),
 })).handle((opts) => {
     console.log(opts.input)
+    const downloadManager = new YiyiwuDownload(process.env.TOKEN || '');
+    if (opts.input.urls) {
+        const urls = opts.input.urls.split('\n').filter(url => url.trim() !== '');
+        return downloadManager.addMagnets(urls, opts.input.savepath || '');
+    }
+    if (opts.input.torrents?.length) {
+        downloadManager.addTorrents(opts.input.torrents?.map(t => t.data), opts.input.savepath || '0');
+    }
 })
